@@ -2,6 +2,26 @@
 
 All notable changes to this project from v1.1.0 onward are documented in this file. Earlier history lives in `git log`.
 
+## [1.8.0] — 2026-12-03
+
+### Added
+
+| Node / Feature | Endpoint | Notes |
+|---|---|---|
+| Flux 3.1 Image (BFL) | `POST /v1/flux-3.1-image` | BFL release 2026-12-03. Up to 10 references `image_1`–`image_10`, a black-and-white `mask` for Image 1 (white changes, black is kept; at most 9 images with it), `bounding_boxes` as a JSON field (invalid JSON stops before sending), `mode` (`quality` / `fast`), `resolution` (`1MP`–`16MP`, `1k` / `2k` / `4k`, `hd` … `uhd`, `match_first_image`, `auto`), `aspect_ratio` (adds `match_first_image`), exact `width` × `height`, `grounding` (`off` / `auto` / `force`), `safety_tolerance` 0–7, `output_format`, webhook. No seed. Optional fields are sent only when changed. Polls up to 120 × 5 s. |
+| Flux 3 Video Draft Enhance (BFL) | `POST /v1/flux-3-video` (`mode: draft_enhance`) | Renders a `draft` run at full quality. Takes the `draft_cache` URL (or the base64 of the downloaded bundle) plus `resolution` (`fhd` default, `qhd`, `uhd`, `hd`) and `safety_tolerance`. Video nodes now print the `draft_cache` URL when a draft finishes. |
+| `width` / `height` and `match_input` on Flux 3 Image | `POST /v1/flux-3-image` | BFL release 2026-10-22. Exact size (256–6256 each, sent only when both are set) overrides `resolution` and `aspect_ratio`; `match_input` keeps the first reference's size on edits (up to 4 MP). The new widgets come last, so saved workflows load unchanged. |
+| `prompt_upsampling` on Flux 2 Flex | `POST /v1/flux-2-flex` | BFL upsamples the prompt by default; the new switch (on by default) sends `false` only when turned off. |
+| `9:21` aspect ratio on Flux 3 Video T2V / I2V / V2V | `POST /v1/flux-3-video` | In the API schema, missing from the list. |
+| `safety_tolerance` up to 7 | Flux 3 Image, Flux 2 (all 7), Flux 3 Video, Video Edit / Upscale, Erase / Outpaint / Virtual Try-On / Deblur | The API accepts 0–7; the nodes stopped at 4 or 5. Default is still 2. |
+| Example workflow groups | — | `BFL-API-flux-3-image.json` gets **FLUX.3.1 Image — Text to Image** (bounding_boxes, fast mode) and **FLUX.3.1 Image — Masked Edit**; `BFL-API-flux-3-video.json` gets **FLUX.3 Video Draft → Full Quality** (a draft T2V run next to Draft Enhance). Appended only and bypassed like the rest. Loaded in ComfyUI 0.37.0. |
+
+### Fixed
+
+| Issue | Detail |
+|---|---|
+| `No Card Generated` polled until timeout | BFL added this status to `get_result`. The node did not know it, logged a JSON error and kept polling to `max_attempts` (~200 s for images). It now stops at once like `Error` and returns the blank placeholder. |
+
 ## [1.7.1] — 2026-11-07
 
 ### Fixed
