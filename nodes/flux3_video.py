@@ -14,7 +14,7 @@ except ImportError:
 
 VIDEO_DURATIONS = ["auto"] + [str(i) for i in range(5, 21)]
 V2V_DURATIONS = ["auto"] + [str(i) for i in range(5, 16)]  # BFL caps v2v at 15 s (release 2026-08-17)
-VIDEO_ASPECT_RATIOS = ["auto", "21:9", "2:1", "16:9", "4:3", "1:1", "3:4", "9:16"]
+VIDEO_ASPECT_RATIOS = ["auto", "21:9", "2:1", "16:9", "4:3", "1:1", "3:4", "9:16", "9:21"]
 
 
 class BaseFlux3Video(BaseFlux):
@@ -36,7 +36,7 @@ class BaseFlux3Video(BaseFlux):
             "duration": (VIDEO_DURATIONS, {"default": "auto"}),
             "aspect_ratio": (VIDEO_ASPECT_RATIOS, {"default": "auto"}),
             "generate_audio": ("BOOLEAN", {"default": True}),
-            "safety_tolerance": ("INT", {"default": 2, "min": 0, "max": 4}),
+            "safety_tolerance": ("INT", {"default": 2, "min": 0, "max": 7}),
             "draft": ("BOOLEAN", {"default": False}),
         }
 
@@ -69,6 +69,9 @@ class BaseFlux3Video(BaseFlux):
             video_response.raise_for_status()
             size_mb = len(video_response.content) / (1024 * 1024)
             print(f"[BFL] Video downloaded ({size_mb:.1f} MB)")
+            # A draft run returns a draft_cache URL: feed it to Flux 3 Video Draft Enhance for the full render
+            if result["result"].get("draft_cache"):
+                print(f"[BFL] Draft cache (for Flux 3 Video Draft Enhance): {result['result']['draft_cache']}")
             return (VideoFromFile(io.BytesIO(video_response.content)),)
         except KeyError as e:
             print(f"[BFL] KeyError: Missing expected key {e}")
@@ -297,6 +300,41 @@ class Flux3VideoV2V(BaseFlux3Video):
         return self.generate_video_request(arguments, config)
 
 
+class Flux3VideoDraftEnhance(BaseFlux3Video):
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "draft_cache": (
+                    "STRING",
+                    {
+                        "default": "",
+                        "tooltip": "The draft_cache URL a draft run printed to the console (valid until it "
+                        "expires), or the base64 of the downloaded .bin bundle",
+                    },
+                ),
+                "resolution": (
+                    ["fhd", "qhd", "uhd", "hd"],
+                    {"default": "fhd", "tooltip": "hd skips the upsampling pass; the generation itself is the same"},
+                ),
+                "safety_tolerance": ("INT", {"default": 2, "min": 0, "max": 7}),
+            },
+            "optional": {"config": ("BFL_CONFIG",)},
+        }
+
+    def generate_video(self, draft_cache, resolution, safety_tolerance, config=None):
+        if not draft_cache.strip():
+            print("[BFL] Draft Enhance needs the draft_cache from a draft run (draft = true)")
+            return self.create_blank_image()
+        # The bundle pins prompt, seed and inputs of the draft, so resolution is the only choice left
+        arguments = {"mode": "draft_enhance", "draft_cache": draft_cache.strip()}
+        if resolution != "fhd":
+            arguments["resolution"] = resolution
+        if safety_tolerance != 2:
+            arguments["safety_tolerance"] = safety_tolerance
+        return self.generate_video_request(arguments, config)
+
+
 class FluxVideoEdit(BaseFlux3Video):
     """FLUX Video Edit [fast] (flux-tools/video-edit-v1): transform a clip with an edit instruction.
 
@@ -323,7 +361,7 @@ class FluxVideoEdit(BaseFlux3Video):
                         "Up to 15 s and 50 MiB, at least 160 px per side",
                     },
                 ),
-                "safety_tolerance": ("INT", {"default": 2, "min": 0, "max": 4}),
+                "safety_tolerance": ("INT", {"default": 2, "min": 0, "max": 7}),
             },
             "optional": {"config": ("BFL_CONFIG",)},
         }
@@ -376,7 +414,7 @@ class FluxVideoUpscale(BaseFlux3Video):
                         "1 = creative detail enhancement",
                     },
                 ),
-                "safety_tolerance": ("INT", {"default": 2, "min": 0, "max": 4}),
+                "safety_tolerance": ("INT", {"default": 2, "min": 0, "max": 7}),
             },
             "optional": {
                 "prompt": (
@@ -425,6 +463,7 @@ NODE_CLASS_MAPPINGS = (
         "Flux3VideoT2V_BFL": Flux3VideoT2V,
         "Flux3VideoI2V_BFL": Flux3VideoI2V,
         "Flux3VideoV2V_BFL": Flux3VideoV2V,
+        "Flux3VideoDraftEnhance_BFL": Flux3VideoDraftEnhance,
         "Flux3Keyframes_BFL": Flux3Keyframes,
         "FluxVideoEdit_BFL": FluxVideoEdit,
         "FluxVideoUpscale_BFL": FluxVideoUpscale,
@@ -438,6 +477,7 @@ NODE_DISPLAY_NAME_MAPPINGS = (
         "Flux3VideoT2V_BFL": "Flux 3 Video T2V (BFL)",
         "Flux3VideoI2V_BFL": "Flux 3 Video I2V (BFL)",
         "Flux3VideoV2V_BFL": "Flux 3 Video V2V (BFL)",
+        "Flux3VideoDraftEnhance_BFL": "Flux 3 Video Draft Enhance (BFL)",
         "Flux3Keyframes_BFL": "Flux 3 Keyframes (BFL)",
         "FluxVideoEdit_BFL": "Flux Video Edit (BFL)",
         "FluxVideoUpscale_BFL": "Flux Video Upscale (BFL)",

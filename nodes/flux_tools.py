@@ -39,10 +39,10 @@ class FluxErase(BaseFlux):
                     {
                         "default": 2,
                         "min": 0,
-                        "max": 5,
+                        "max": 7,
                         "tooltip": (
                             "Tolerance level for input and output moderation. "
-                            "Between 0 and 5, 0 being most strict, 5 being least strict."
+                            "Between 0 and 7, 0 being most strict, 7 being least strict."
                         ),
                     },
                 ),
@@ -210,10 +210,10 @@ class FluxOutpaint(BaseFlux):
                     {
                         "default": 2,
                         "min": 0,
-                        "max": 5,
+                        "max": 7,
                         "tooltip": (
                             "Tolerance level for input and output moderation. "
-                            "Between 0 and 5, 0 being most strict, 5 being least strict."
+                            "Between 0 and 7, 0 being most strict, 7 being least strict."
                         ),
                     },
                 ),
@@ -304,10 +304,10 @@ class FluxVirtualTryOn(BaseFlux):
                     {
                         "default": 2,
                         "min": 0,
-                        "max": 5,
+                        "max": 7,
                         "tooltip": (
                             "Tolerance level for input and output moderation. "
-                            "Between 0 and 5, 0 being most strict, 5 being least strict."
+                            "Between 0 and 7, 0 being most strict, 7 being least strict."
                         ),
                     },
                 ),
@@ -387,10 +387,10 @@ class FluxDeblur(BaseFlux):
                     {
                         "default": 2,
                         "min": 0,
-                        "max": 5,
+                        "max": 7,
                         "tooltip": (
                             "Tolerance level for input and output moderation. "
-                            "Between 0 and 5, 0 being most strict, 5 being least strict."
+                            "Between 0 and 7, 0 being most strict, 7 being least strict."
                         ),
                     },
                 ),

@@ -11,6 +11,13 @@ from .config_node import get_config_loader
 from .status import Status
 
 REQUEST_TIMEOUT = 300  # seconds for connect + read
+# Statuses after which polling stops: the task failed and will not become Ready
+TERMINAL_STATUSES = (
+    Status.ERROR.value,
+    Status.CONTENT_MODERATED.value,
+    Status.REQUEST_MODERATED.value,
+    Status.NO_CARD_GENERATED.value,
+)
 
 
 class TaskId(str):
@@ -100,7 +107,7 @@ class BaseFlux:
             status = response.json().get("status")
         except (ValueError, AttributeError):
             return False
-        return status in (Status.ERROR.value, Status.CONTENT_MODERATED.value, Status.REQUEST_MODERATED.value)
+        return status in TERMINAL_STATUSES
 
     def get_result(self, task_id, output_format="jpeg", max_attempts=40, config_override=None):
         # Use ConfigLoader with optional config override
@@ -144,7 +151,7 @@ class BaseFlux:
                     attempt += 1
                     if attempt <= max_attempts:
                         time.sleep(5)
-                elif Status(status) in [Status.ERROR, Status.CONTENT_MODERATED, Status.REQUEST_MODERATED]:
+                elif status in TERMINAL_STATUSES:
                     print(f"[BFL] Terminal status '{status}' — stopping retries")
                     # Moderated responses name the triggering categories in details["Moderation Reasons"]
                     if result.get("details"):
