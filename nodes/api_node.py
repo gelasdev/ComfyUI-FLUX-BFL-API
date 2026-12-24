@@ -1,6 +1,6 @@
 import requests
 import json
-from .base import BaseFlux
+from .base import SAFETY_TOLERANCE, BaseFlux
 from .config_node import get_config_loader
 
 
@@ -343,7 +343,7 @@ class Flux2Max(BaseFlux):
         return {
             "required": {
                 "prompt": ("STRING", {"default": "", "multiline": True}),
-                "safety_tolerance": ("INT", {"default": 2, "min": 0, "max": 7}),
+                "safety_tolerance": SAFETY_TOLERANCE,
                 "output_format": (["jpeg", "png"], {"default": "jpeg"})
             },
             "optional": {
@@ -423,7 +423,7 @@ class Flux2Pro(BaseFlux):
         return {
             "required": {
                 "prompt": ("STRING", {"default": "", "multiline": True}),
-                "safety_tolerance": ("INT", {"default": 2, "min": 0, "max": 7}),
+                "safety_tolerance": SAFETY_TOLERANCE,
                 "output_format": (["jpeg", "png"], {"default": "jpeg"})
             },
             "optional": {
@@ -503,7 +503,7 @@ class Flux2ProPreview(BaseFlux):
         return {
             "required": {
                 "prompt": ("STRING", {"default": "", "multiline": True}),
-                "safety_tolerance": ("INT", {"default": 2, "min": 0, "max": 7}),
+                "safety_tolerance": SAFETY_TOLERANCE,
                 "output_format": (["jpeg", "png"], {"default": "jpeg"})
             },
             "optional": {
@@ -585,7 +585,7 @@ class Flux2Flex(BaseFlux):
                 "prompt": ("STRING", {"default": "", "multiline": True}),
                 "guidance": ("FLOAT", {"default": 4.5, "min": 1.5, "max": 10.0}),
                 "steps": ("INT", {"default": 50, "min": 1, "max": 50}),
-                "safety_tolerance": ("INT", {"default": 2, "min": 0, "max": 7}),
+                "safety_tolerance": SAFETY_TOLERANCE,
                 "output_format": (["jpeg", "png"], {"default": "jpeg"})
             },
             "optional": {
@@ -667,7 +667,7 @@ class Flux2Klein9b(BaseFlux):
         return {
             "required": {
                 "prompt": ("STRING", {"default": "", "multiline": True}),
-                "safety_tolerance": ("INT", {"default": 2, "min": 0, "max": 7}),
+                "safety_tolerance": SAFETY_TOLERANCE,
                 "output_format": (["jpeg", "png"], {"default": "jpeg"})
             },
             "optional": {
@@ -733,7 +733,7 @@ class Flux2Klein9bPreview(BaseFlux):
         return {
             "required": {
                 "prompt": ("STRING", {"default": "", "multiline": True}),
-                "safety_tolerance": ("INT", {"default": 2, "min": 0, "max": 7}),
+                "safety_tolerance": SAFETY_TOLERANCE,
                 "output_format": (["jpeg", "png"], {"default": "jpeg"})
             },
             "optional": {
@@ -799,7 +799,7 @@ class Flux2Klein4b(BaseFlux):
         return {
             "required": {
                 "prompt": ("STRING", {"default": "", "multiline": True}),
-                "safety_tolerance": ("INT", {"default": 2, "min": 0, "max": 7}),
+                "safety_tolerance": SAFETY_TOLERANCE,
                 "output_format": (["jpeg", "png"], {"default": "jpeg"})
             },
             "optional": {
@@ -888,7 +888,7 @@ class Flux3Image(BaseFlux):
                     "default": True,
                     "tooltip": "Let FLUX 3 research the prompt with web and image search before generating"
                 }),
-                "safety_tolerance": ("INT", {"default": 2, "min": 0, "max": 7})
+                "safety_tolerance": SAFETY_TOLERANCE
             },
             "optional": {
                 **{name: image_socket for name in cls.IMAGE_SLOTS},
@@ -938,7 +938,7 @@ class Flux3ImageKlein(Flux3Image):
         types = super().INPUT_TYPES()
         del types["required"]["grounding"]
         types["required"]["resolution"] = (["768sq", "1k", "1.5k", "2k", "4k"], {"default": "1k"})
-        types["required"]["safety_tolerance"] = ("INT", {"default": 2, "min": 0, "max": 7})
+        types["required"]["safety_tolerance"] = SAFETY_TOLERANCE
         types["required"]["output_format"] = (["jpeg", "png"], {"default": "jpeg"})
         types["required"]["steps"] = ("INT", {"default": 16, "min": 1, "max": 16})
         size = ("INT", {
@@ -1022,7 +1022,7 @@ class Flux31Image(BaseFlux):
                     "default": "off",
                     "tooltip": "Web and image search before generating: auto lets FLUX decide, force always searches"
                 }),
-                "safety_tolerance": ("INT", {"default": 2, "min": 0, "max": 7}),
+                "safety_tolerance": SAFETY_TOLERANCE,
                 "output_format": (["jpeg", "png"], {"default": "jpeg"})
             },
             "optional": {

@@ -36,6 +36,8 @@ Custom nodes for integrating Flux models with the BFL API.
 
 You can either use `config.ini` for a global API key, or connect a **Flux Config (BFL)** node directly to any generation node to override the key, base URL, and region per-node. If no config node is connected, `config.ini` is used automatically.
 
+The **Flux Config (BFL)** node only accepts BFL addresses (`https://*.bfl.ai`) as `base_url`. Otherwise a workflow shared by someone else could point it at their server and receive the API key from your `config.ini`. To use your own proxy, set `BASE_URL` in `config.ini`.
+
 ### How results are polled
 
 Every BFL request is asynchronous: the node submits the job, then polls until the result is ready.
@@ -53,12 +55,13 @@ Every BFL request is asynchronous: the node submits the job, then polls until th
 | Flux 3.1 Image (BFL) | Text-to-image and editing with FLUX 3.1 — up to 10 references, a black-and-white `mask` for Image 1, `bounding_boxes` as a JSON field, `fast` / `quality` mode, `1MP` to `16MP` output or exact `width` × `height`, grounding `off` / `auto` / `force` (`flux-3.1-image`) |
 | Flux 3 Image (BFL) | Text-to-image and editing with FLUX 3 in one node — up to 10 references (`image_1`…`image_10` are "Image 1"…"Image 10" in the prompt), bounding boxes as a JSON list at the end of the prompt, `768sq` to `4k` output, `match_input` for edits or exact `width` × `height` (`flux-3-image`) |
 | Flux 3 Image Klein (BFL) | Open-weights 5.6B FLUX 3 — same prompt, 10 references and bounding boxes as Flux 3 Image, plus `seed`, `steps` (1–16), `output_format` and exact `width` × `height`; no grounding (`flux-3-image-klein`) |
+| Flux 3.1 Video (BFL) | Text-to-video, start-frame animation, and video editing / reference-to-video with up to 8 image, video and audio references — `fast` / `quality` mode, 5–20 s, `hd` to `uhd`, always with audio (`flux-3.1-video`) |
 | Flux 3 Video T2V (BFL) | Text-to-video with FLUX 3 Video (up to 20 s, with audio) |
 | Flux 3 Video I2V (BFL) | Image-to-video — feed keyframes from the Flux 3 Keyframes node or a single image |
 | Flux 3 Video V2V (BFL) | Video continuation from an existing MP4 (URL or base64), up to 15 s |
 | Flux 3 Video Draft Enhance (BFL) | Render a `draft` run at full quality (`fhd` default, up to `uhd`) — paste the `draft_cache` URL the draft run prints to the console |
 | Flux Video Edit (BFL) | Edit an existing clip with a prompt — remove / add / replace objects, restyle, change dialogue; up to 15 s, delivered at 720p (`flux-tools/video-edit-v1`) |
-| Flux Video Upscale (BFL) | 1.5×–3× video super-resolution toward 4K, precise or creative mode; up to 20 s and 2560×1440 in (`flux-tools/video-upscale-v1`) |
+| Flux Video Upscale (BFL) | 1×–5× video super-resolution toward 4K (up to 3× in precise mode); up to 60 s and 2560×1440 in (`flux-tools/video-upscale-v2`) |
 | Flux Pro 1.1 (BFL) | Text-to-image with Flux Pro 1.1 |
 | Flux Pro 1.1 Ultra (BFL) | High-resolution text-to-image |
 | Flux Dev (BFL) | Text-to-image with Flux Dev |
@@ -94,7 +97,7 @@ The Flux 3 Video nodes output ComfyUI's native `VIDEO` type — connect them to 
 ### Config
 | Node | Description |
 |---|---|
-| Flux Config (BFL) | Override API key, base URL and region per-node |
+| Flux Config (BFL) | Override API key, base URL (BFL addresses only) and region per-node |
 | Flux Credits (BFL) | Check your remaining BFL API credits |
 
 ### Utils
@@ -102,7 +105,8 @@ The Flux 3 Video nodes output ComfyUI's native `VIDEO` type — connect them to 
 |---|---|
 | Image to Base64 (BFL) | Convert a ComfyUI IMAGE to base64 — choose `jpeg` (default) or `png` (lossless, recommended for masks) |
 | Flux 3 Keyframes (BFL) | Combine up to 10 images (start, 8 middles, end) into the keyframes string for Flux 3 Video I2V — empty sockets are skipped; `timing: even` spreads them across the clip, `timing: custom` pins start at 0, middles at their `time_N` widgets and the end image at `end_time` (= clip length with `duration: auto`) |
-| Video to Base64 (BFL) | Convert a ComfyUI VIDEO (LoadVideo output or a Flux 3 Video result) to a base64 MP4 string — feed it into Flux 3 Video V2V's `start_video`, Flux Video Edit's `video` or Flux Video Upscale's `input_video` |
+| Video to Base64 (BFL) | Convert a ComfyUI VIDEO (LoadVideo output or a Flux 3 Video result) to a base64 MP4 string — feed it into Flux 3 Video V2V's `start_video`, Flux Video Edit's `video`, Flux Video Upscale's `input_video` or Flux 3.1 Video's `video_N` |
+| Audio to Base64 (BFL) | Convert a ComfyUI AUDIO to a base64 WAV string for Flux 3.1 Video's `audio_N` — keeps the first 20 s, which is all BFL uses |
 
 ## Workflow
 

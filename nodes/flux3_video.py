@@ -4,7 +4,7 @@ import json
 import numpy as np
 import requests
 
-from .base import REQUEST_TIMEOUT, BaseFlux
+from .base import REQUEST_TIMEOUT, SAFETY_TOLERANCE, BaseFlux
 
 try:
     from comfy_api.input_impl import VideoFromFile
@@ -36,7 +36,7 @@ class BaseFlux3Video(BaseFlux):
             "duration": (VIDEO_DURATIONS, {"default": "auto"}),
             "aspect_ratio": (VIDEO_ASPECT_RATIOS, {"default": "auto"}),
             "generate_audio": ("BOOLEAN", {"default": True}),
-            "safety_tolerance": ("INT", {"default": 2, "min": 0, "max": 7}),
+            "safety_tolerance": SAFETY_TOLERANCE,
             "draft": ("BOOLEAN", {"default": False}),
         }
 
@@ -317,7 +317,7 @@ class Flux3VideoDraftEnhance(BaseFlux3Video):
                     ["fhd", "qhd", "uhd", "hd"],
                     {"default": "fhd", "tooltip": "hd skips the upsampling pass; the generation itself is the same"},
                 ),
-                "safety_tolerance": ("INT", {"default": 2, "min": 0, "max": 7}),
+                "safety_tolerance": SAFETY_TOLERANCE,
             },
             "optional": {"config": ("BFL_CONFIG",)},
         }
@@ -332,6 +332,107 @@ class Flux3VideoDraftEnhance(BaseFlux3Video):
             arguments["resolution"] = resolution
         if safety_tolerance != 2:
             arguments["safety_tolerance"] = safety_tolerance
+        return self.generate_video_request(arguments, config)
+
+
+class Flux31Video(BaseFlux3Video):
+    """FLUX 3.1 Video: text-to-video, start-frame animation, and reference-to-video / video editing."""
+
+    URL_PATH = "flux-3.1-video"
+    MAX_REFERENCES = 8
+    REFERENCE_SLOTS = [("image", 8), ("video", 4), ("audio", 4)]
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        converters = {"image": "Image to Base64", "video": "Video to Base64", "audio": "Audio to Base64"}
+        references = {
+            f"{kind}_{i}": (
+                "STRING",
+                {
+                    "forceInput": True,
+                    "tooltip": f"Reference {kind}: base64 from {converters[kind]}, or a URL. The prompt calls the "
+                    f"connected ones {kind} 1, {kind} 2, ... in socket order. At most 8 references in total",
+                },
+            )
+            for kind, count in cls.REFERENCE_SLOTS
+            for i in range(1, count + 1)
+        }
+        return {
+            "required": {
+                "prompt": ("STRING", {"default": "", "multiline": True}),
+                "mode": (["quality", "fast"], {"default": "quality"}),
+                "resolution": (["hd", "fhd", "qhd", "uhd"], {"default": "hd"}),
+                "duration": (VIDEO_DURATIONS, {"default": "auto"}),
+                "aspect_ratio": (VIDEO_ASPECT_RATIOS, {"default": "auto"}),
+                "safety_tolerance": SAFETY_TOLERANCE,
+            },
+            "optional": {
+                "start_frame": (
+                    "STRING",
+                    {
+                        "forceInput": True,
+                        "tooltip": "Opening frame to animate (base64 or URL). Cannot be combined with references",
+                    },
+                ),
+                **references,
+                "webhook_url": ("STRING", {"default": ""}),
+                "webhook_secret": ("STRING", {"default": ""}),
+                "config": ("BFL_CONFIG",),
+            },
+        }
+
+    def generate_video(
+        self,
+        prompt,
+        mode,
+        resolution,
+        duration,
+        aspect_ratio,
+        safety_tolerance,
+        start_frame=None,
+        webhook_url="",
+        webhook_secret="",
+        config=None,
+        **slots,
+    ):
+        references = []
+        for kind, count in self.REFERENCE_SLOTS:
+            names = [f"{kind}_{i}" for i in range(1, count + 1)]
+            connected = [name for name in names if slots.get(name)]
+            if connected != names[: len(connected)]:
+                print(
+                    f"[BFL] Warning: references {connected} skip a socket — BFL numbers them {kind} 1.."
+                    f"{len(connected)} in this order, so '{kind} N' in the prompt shifts"
+                )
+            for name in connected:
+                source = "url" if slots[name].startswith(("http://", "https://")) else "base64"
+                references.append({"type": kind, source: slots[name]})
+        if start_frame and references:
+            print("[BFL] start_frame cannot be combined with references — not sending the request")
+            return self.create_blank_image()
+        if len(references) > self.MAX_REFERENCES:
+            print(f"[BFL] {len(references)} references connected, BFL takes at most 8 — not sending the request")
+            return self.create_blank_image()
+
+        arguments = {"prompt": prompt}
+        if start_frame:
+            arguments["start_frame"] = start_frame
+        if references:
+            arguments["references"] = references
+        if mode != "quality":
+            arguments["mode"] = mode
+        if resolution != "hd":
+            arguments["resolution"] = resolution
+        if duration != "auto":
+            arguments["duration"] = int(duration)
+        if aspect_ratio != "auto":
+            arguments["aspect_ratio"] = aspect_ratio
+        if safety_tolerance != 2:
+            arguments["safety_tolerance"] = safety_tolerance
+        if webhook_url:
+            arguments["webhook_url"] = webhook_url
+        if webhook_secret:
+            arguments["webhook_secret"] = webhook_secret
         return self.generate_video_request(arguments, config)
 
 
@@ -361,7 +462,7 @@ class FluxVideoEdit(BaseFlux3Video):
                         "Up to 15 s and 50 MiB, at least 160 px per side",
                     },
                 ),
-                "safety_tolerance": ("INT", {"default": 2, "min": 0, "max": 7}),
+                "safety_tolerance": SAFETY_TOLERANCE,
             },
             "optional": {"config": ("BFL_CONFIG",)},
         }
@@ -374,12 +475,12 @@ class FluxVideoEdit(BaseFlux3Video):
 
 
 class FluxVideoUpscale(BaseFlux3Video):
-    """FLUX Video Upscale (flux-tools/video-upscale-v1): 1.5x-3x super-resolution of a clip.
+    """FLUX Video Upscale V2 (flux-tools/video-upscale-v2): 1x-5x super-resolution of a clip.
 
-    The output keeps the source aspect ratio and audio track.
+    The output keeps the source aspect ratio, audio track and frame rate (up to 30 fps).
     """
 
-    URL_PATH = "flux-tools/video-upscale-v1"
+    URL_PATH = "flux-tools/video-upscale-v2"
 
     @classmethod
     def INPUT_TYPES(cls):
@@ -390,17 +491,18 @@ class FluxVideoUpscale(BaseFlux3Video):
                     {
                         "default": "",
                         "tooltip": "Clip to upscale: MP4 URL or base64 (from Video to Base64). "
-                        "Up to 20 s, 50 MB and 2560x1440",
+                        "Up to 60 s, 50 MB and 2560x1440",
                     },
                 ),
                 "upscale_factor": (
                     "FLOAT",
                     {
                         "default": 2.0,
-                        "min": 1.5,
-                        "max": 3.0,
+                        "min": 1.0,
+                        "max": 5.0,
                         "step": 0.1,
-                        "tooltip": "Output scale relative to the source. Frames are capped near 14 MP, "
+                        "tooltip": "Output scale relative to the source: 1-5 in creative mode, 1-3 in precise mode "
+                        "(1 refines the clip at its own size). Frames are capped near 14 MP, "
                         "so large sources are upscaled by less than requested",
                     },
                 ),
@@ -414,7 +516,7 @@ class FluxVideoUpscale(BaseFlux3Video):
                         "1 = creative detail enhancement",
                     },
                 ),
-                "safety_tolerance": ("INT", {"default": 2, "min": 0, "max": 7}),
+                "safety_tolerance": SAFETY_TOLERANCE,
             },
             "optional": {
                 "prompt": (
@@ -442,6 +544,9 @@ class FluxVideoUpscale(BaseFlux3Video):
         webhook_secret="",
         config=None,
     ):
+        if creativity == 0 and upscale_factor > 3.0:
+            print(f"[BFL] Warning: precise mode upscales up to 3x — sending 3 instead of {upscale_factor}")
+            upscale_factor = 3.0
         arguments = {"input_video": input_video}
         if upscale_factor != 2.0:
             arguments["upscale_factor"] = upscale_factor
@@ -465,6 +570,7 @@ NODE_CLASS_MAPPINGS = (
         "Flux3VideoV2V_BFL": Flux3VideoV2V,
         "Flux3VideoDraftEnhance_BFL": Flux3VideoDraftEnhance,
         "Flux3Keyframes_BFL": Flux3Keyframes,
+        "Flux31Video_BFL": Flux31Video,
         "FluxVideoEdit_BFL": FluxVideoEdit,
         "FluxVideoUpscale_BFL": FluxVideoUpscale,
     }
@@ -479,6 +585,7 @@ NODE_DISPLAY_NAME_MAPPINGS = (
         "Flux3VideoV2V_BFL": "Flux 3 Video V2V (BFL)",
         "Flux3VideoDraftEnhance_BFL": "Flux 3 Video Draft Enhance (BFL)",
         "Flux3Keyframes_BFL": "Flux 3 Keyframes (BFL)",
+        "Flux31Video_BFL": "Flux 3.1 Video (BFL)",
         "FluxVideoEdit_BFL": "Flux Video Edit (BFL)",
         "FluxVideoUpscale_BFL": "Flux Video Upscale (BFL)",
     }

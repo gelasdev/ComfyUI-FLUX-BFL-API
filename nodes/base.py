@@ -19,6 +19,13 @@ TERMINAL_STATUSES = (
     Status.NO_CARD_GENERATED.value,
 )
 
+# Shared input of the nodes whose endpoints accept 0-6
+SAFETY_TOLERANCE = ("INT", {
+    "default": 2, "min": 0, "max": 6,
+    "tooltip": "0 = strictest, 6 = least strict. Unless BFL approved your organization for more, "
+               "the limit is 4 or 5 on many models and higher values are rejected"
+})
+
 
 class TaskId(str):
     """Task id from post_request that also carries the submit response's polling_url.

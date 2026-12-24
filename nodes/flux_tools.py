@@ -39,10 +39,11 @@ class FluxErase(BaseFlux):
                     {
                         "default": 2,
                         "min": 0,
-                        "max": 7,
+                        "max": 6,
                         "tooltip": (
                             "Tolerance level for input and output moderation. "
-                            "Between 0 and 7, 0 being most strict, 7 being least strict."
+                            "Between 0 and 6, 0 being most strict, 6 being least strict. Without BFL's approval "
+                            "for your organization the limit can be 4 or 5."
                         ),
                     },
                 ),
@@ -210,10 +211,11 @@ class FluxOutpaint(BaseFlux):
                     {
                         "default": 2,
                         "min": 0,
-                        "max": 7,
+                        "max": 6,
                         "tooltip": (
                             "Tolerance level for input and output moderation. "
-                            "Between 0 and 7, 0 being most strict, 7 being least strict."
+                            "Between 0 and 6, 0 being most strict, 6 being least strict. Without BFL's approval "
+                            "for your organization the limit can be 4 or 5."
                         ),
                     },
                 ),
@@ -304,10 +306,11 @@ class FluxVirtualTryOn(BaseFlux):
                     {
                         "default": 2,
                         "min": 0,
-                        "max": 7,
+                        "max": 6,
                         "tooltip": (
                             "Tolerance level for input and output moderation. "
-                            "Between 0 and 7, 0 being most strict, 7 being least strict."
+                            "Between 0 and 6, 0 being most strict, 6 being least strict. Without BFL's approval "
+                            "for your organization the limit can be 4 or 5."
                         ),
                     },
                 ),
@@ -387,10 +390,11 @@ class FluxDeblur(BaseFlux):
                     {
                         "default": 2,
                         "min": 0,
-                        "max": 7,
+                        "max": 6,
                         "tooltip": (
                             "Tolerance level for input and output moderation. "
-                            "Between 0 and 7, 0 being most strict, 7 being least strict."
+                            "Between 0 and 6, 0 being most strict, 6 being least strict. Without BFL's approval "
+                            "for your organization the limit can be 4 or 5."
                         ),
                     },
                 ),

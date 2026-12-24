@@ -1,4 +1,24 @@
+import re
+
 from .config import ConfigLoader
+
+# Matched as a whole string, not parsed: URL parsers disagree on inputs like "https://evil.com\\@api.bfl.ai/"
+BFL_URL = re.compile(r"https://([a-z0-9-]+\.)*bfl\.(ai|ml)(/[a-z0-9._/-]*)?", re.IGNORECASE)
+
+
+def check_base_url(base_url):
+    """Reject hosts other than BFL's.
+
+    A shared workflow carries its base_url, and with x_key left empty the key from config.ini is sent
+    there. Only the machine's owner can edit config.ini, so its own BASE_URL is always accepted.
+    """
+    if BFL_URL.fullmatch(base_url) or base_url.rstrip("/") == ConfigLoader().get_key("API", "BASE_URL").rstrip("/"):
+        return
+    raise ValueError(
+        f"base_url '{base_url}' is not a BFL address (https://*.bfl.ai), so your API key was not sent there. "
+        "To use your own proxy, set BASE_URL in this package's config.ini."
+    )
+
 
 class FluxConfig_BFL:
     """
@@ -19,7 +39,8 @@ class FluxConfig_BFL:
                 "base_url": ("STRING", {
                     "default": "https://api.bfl.ai/v1/",
                     "multiline": False,
-                    "placeholder": "Base API URL"
+                    "placeholder": "Base API URL",
+                    "tooltip": "BFL addresses only (https://*.bfl.ai). For your own proxy, set BASE_URL in config.ini"
                 }),
             },
             "optional": {
@@ -37,7 +58,9 @@ class FluxConfig_BFL:
     
     def create_config(self, x_key, base_url, region="none"):
         """Create a configuration object with the provided settings."""
-        
+        base_url = base_url.strip() or "https://api.bfl.ai/v1/"
+        check_base_url(base_url)
+
         # Regional endpoints for finetuning (required by BFL API)
         regional_endpoints = {
             "us": "https://api.us.bfl.ai",
@@ -46,7 +69,7 @@ class FluxConfig_BFL:
         
         config = {
             "x_key": x_key.strip() if x_key.strip() else None,
-            "base_url": base_url.strip() if base_url.strip() else "https://api.bfl.ai/v1/",
+            "base_url": base_url,
             "regional_endpoints": regional_endpoints,
             "default_region": region if region != "none" else None
         }

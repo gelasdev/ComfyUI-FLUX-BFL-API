@@ -2,6 +2,7 @@ import base64
 import io
 import os
 import tempfile
+import wave
 
 import numpy as np
 from PIL import Image
@@ -76,9 +77,47 @@ class VideoToBase64:
         return (base64.b64encode(data).decode("utf-8"),)
 
 
-NODE_CLASS_MAPPINGS = {"ImageToBase64_BFL": ImageToBase64, "VideoToBase64_BFL": VideoToBase64}
+class AudioToBase64:
+    """Convert a ComfyUI AUDIO to a base64 WAV string, the format BFL reads raw base64 audio as."""
+
+    MAX_SECONDS = 20  # BFL only uses the first 20 s of a reference and caps the file at 20 MB
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "audio": ("AUDIO",),
+            },
+        }
+
+    RETURN_TYPES = ("STRING",)
+    FUNCTION = "convert"
+    CATEGORY = "BFL/Utils"
+
+    def convert(self, audio):
+        rate = audio["sample_rate"]
+        samples = audio["waveform"][0][:, : self.MAX_SECONDS * rate].cpu().numpy()  # [channels, samples]
+        pcm = (np.clip(samples, -1.0, 1.0) * 32767).astype("<i2")
+
+        buffer = io.BytesIO()
+        with wave.open(buffer, "wb") as f:
+            f.setnchannels(pcm.shape[0])
+            f.setsampwidth(2)
+            f.setframerate(rate)
+            f.writeframes(pcm.T.tobytes())
+        data = buffer.getvalue()
+        print(f"[BFL] Audio encoded to base64 ({pcm.shape[1] / rate:.1f} s, {len(data) / (1024 * 1024):.1f} MB)")
+        return (base64.b64encode(data).decode("utf-8"),)
+
+
+NODE_CLASS_MAPPINGS = {
+    "ImageToBase64_BFL": ImageToBase64,
+    "VideoToBase64_BFL": VideoToBase64,
+    "AudioToBase64_BFL": AudioToBase64,
+}
 
 NODE_DISPLAY_NAME_MAPPINGS = {
     "ImageToBase64_BFL": "Image to Base64 (BFL)",
     "VideoToBase64_BFL": "Video to Base64 (BFL)",
+    "AudioToBase64_BFL": "Audio to Base64 (BFL)",
 }
