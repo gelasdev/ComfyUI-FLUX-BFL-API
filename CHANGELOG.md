@@ -2,6 +2,34 @@
 
 All notable changes to this project from v1.1.0 onward are documented in this file. Earlier history lives in `git log`.
 
+## [1.9.0] — 2026-12-24
+
+### Security
+
+| Issue | Detail |
+|---|---|
+| API key could be sent to a non-BFL server | A workflow carries the `base_url` of its Flux Config (BFL) node. With `x_key` left empty, the key from `config.ini` went to whatever host that was, so a workflow from someone else could collect it. The node now stops with an error unless `base_url` is an `https://*.bfl.ai` (or `*.bfl.ml`) address or equals `BASE_URL` in `config.ini`. **If you typed a proxy address into the node, move it to `config.ini`.** |
+
+### Added
+
+| Node / Feature | Endpoint | Notes |
+|---|---|---|
+| Flux 3.1 Video (BFL) | `POST /v1/flux-3.1-video` | BFL release 2026-12-09. Text-to-video, `start_frame` animation, or up to 8 references from `image_1`–`image_8`, `video_1`–`video_4` and `audio_1`–`audio_4` (URL or base64), numbered per type in socket order. `mode` (`quality` / `fast`), `resolution`, `duration` (5–20 s), `aspect_ratio`, `safety_tolerance`, webhook. More than 8 references, or `start_frame` together with references, stops before sending. |
+| Audio to Base64 (BFL) | — | ComfyUI AUDIO to a base64 WAV for the `audio_N` sockets; keeps the first 20 s, which is all BFL uses. |
+| FLUX 3.1 Video example workflow groups | — | `BFL-API-flux-3-video.json` gets **Animate a Start Frame** and **Omni Reference / Video Edit**. Appended only and bypassed like the rest. |
+
+### Changed
+
+| Change | Detail |
+|---|---|
+| Flux Video Upscale uses V2 | BFL release 2026-12-22: `POST /v1/flux-tools/video-upscale-v2`, `upscale_factor` 1–5 (was 1.5–3), clips up to 60 s (was 20 s). Precise mode goes up to 3x; a higher factor is sent as 3 with a warning. |
+
+### Fixed
+
+| Issue | Detail |
+|---|---|
+| safety_tolerance allowed 7 | The API maximum is 6, and without BFL's approval for the organization it is 4 or 5 on many models. 1.8.0 raised the nodes to 7, which BFL rejects. The nodes now stop at 6 and the tooltip explains the account limit. |
+
 ## [1.8.0] — 2026-12-03
 
 ### Added
